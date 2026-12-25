@@ -1,0 +1,4 @@
+import { World } from '../src/sim/world.ts'; import { OPPONENTS } from '../src/sim/players.ts'; import { len } from '../src/sim/vec.ts';
+const c:any={}; let shown=0,pts=0;
+for (const [a,b] of [[1,1],[2,1],[5,5],[7,6]]) for (let s=0;s<2;s++){ const w=new World({near:OPPONENTS[a],far:OPPONENTS[b],human:false,bestOf:3,seed:s+5}); while(w.phase!=='over'){ w.step(.02); for(const e of w.events) if(e.type==='point'){pts++; if(e.reason==='own'&&e.last){const l=e.last; const k=l.stroke; c[k]=(c[k]??0)+1; if(shown++<26) console.log(a,b,l.stroke,'spd',l.speed.toFixed(1),'top',l.top.toFixed(0),'in',l.inTop.toFixed(0),'side',l.inSide.toFixed(0),'q',l.q.toFixed(2),'ch',l.charge.toFixed(2),'str',l.strain.toFixed(2),'cl',l.clamped,'y',l.p.y.toFixed(2),'z',Math.abs(l.p.z).toFixed(2),'V',len(l.V).toFixed(1),'nY',l.n.y.toFixed(2),'Vy',l.V.y.toFixed(1),l.timing);} } w.events.length=0; } }
+console.log(c,pts);

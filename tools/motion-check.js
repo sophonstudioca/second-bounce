@@ -1,0 +1,13 @@
+// Numbers behind the motion: do planted feet slide, do joints jump, how wide is the stance, how far does the body turn? (dev server only)
+window.motionCheck = (a = 'ines', b = 'sora', secs = 40, hz = 120) => {
+  const g = __g, P = (id) => g.OPPONENTS.find((o) => o.id === id); g.begin('demo', P(a), P(b)); const st = {}; let slide = 0, slideMax = 0, planted = 0, jumpMax = [0, ''], wide = [], over = 0, frames = 0, bad = 0; const turn = { F: [], B: [] };
+  const bones = ['hdL', 'hdR', 'fbR', 'faR', 'faL', 'T', 'P', 'H', 'shR', 'shL', 'ftR', 'ftL'], prev = {}, vel = {}; const now = performance.now();
+  for (let i = 0; i < secs * hz && performance.now() - now < 50000; i++) {
+    const t0 = g.world.time; g.advance(1 / hz); const dt = g.world.time - t0; if (g.world.phase === 'over') { g.begin('demo', P(a), P(b)); for (const k in prev) delete prev[k]; continue; } if (dt <= 0) continue;
+    for (const w of ['near', 'far']) { const h = g.humans[w], av = g.world[w]; frames++;
+      h.feet.forEach((f, k) => { const id = w + 'f' + k, p = prev[id]; if (p && f.t >= 1 && p.t >= 1) { const d = Math.hypot(f.cur.x - p.x, f.cur.z - p.z); planted++; slide += d; slideMax = Math.max(slideMax, d); } prev[id] = { x: f.cur.x, z: f.cur.z, t: f.t }; });
+      for (const n of bones) { if (!h.inv[n]) continue; const m = h.bones[n].matrix.elements, J = h.inv[n], e = [0, 0, 0], o = J.clone().invert().elements; for (let c = 0; c < 3; c++) e[c] = m[c] * o[12] + m[4 + c] * o[13] + m[8 + c] * o[14] + m[12 + c]; if (e.some((x) => !Number.isFinite(x))) bad++; const id = w + n, q = prev[id]; if (q) { const v = Math.hypot(e[0] - q[0], e[1] - q[1], e[2] - q[2]) / dt; if (v > 12) over++; if (v > jumpMax[0]) jumpMax = [v, `${n} ${w} ${g.world.phase} ${h.act?.kind} ${(g.world.time - (h.act?.tc ?? 0)).toFixed(2)}`]; (vel[n] ??= []).push(v); } prev[id] = e; }
+      if (g.world.phase === 'rally') wide.push(Math.hypot(h.feet[0].cur.x - h.feet[1].cur.x, h.feet[0].cur.z - h.feet[1].cur.z)); const s = av.swing; if (s && s !== st[w]) { st[w] = s; turn[s.stance].push(h.yaw * h.hand * 57.3); } } }
+  const q = (l, p) => { l = [...l].sort((x, y) => x - y); return +(l[Math.floor(p * (l.length - 1))] ?? 0).toFixed(2); };
+  return JSON.stringify({ frames, bad, over12: over, slideMeanMm: +((slide / planted) * 1000).toFixed(3), slideMaxMm: +(slideMax * 1000).toFixed(2), fastest: jumpMax, p99speed: Object.fromEntries(Object.entries(vel).map(([k, l]) => [k, q(l, 0.99)])), stance: [q(wide, 0.05), q(wide, 0.5), q(wide, 0.95)], chestAtSwingF: [q(turn.F, 0.1), q(turn.F, 0.5), q(turn.F, 0.9)], chestAtSwingB: [q(turn.B, 0.1), q(turn.B, 0.5), q(turn.B, 0.9)], shots: turn.F.length + turn.B.length });
+};
